@@ -1,0 +1,16 @@
+{
+  "case_id": "<EXACT case_id FROM /input/case.json>",
+  "status": "completed",
+  "summary": "Exported scientific artwork strictly matching technical requirements and verified the actual on-disk file in preflight.json.",
+  "output_contract_note": "Include EVERY required field from /input/case.json -> output_contract at top level.",
+  "exported_file": "/app/output/<file_name>",
+  "preflight_report": "/app/output/preflight.json",
+  "all_pass": true,
+  "sources": [
+    {"path": "/input/<requirements.json>", "sha256": "<SHA-256>", "role": "export_requirements"},
+    {"path": "/input/<plot_script.py>", "sha256": "<SHA-256>", "role": "plot_script"}
+  ],
+  "uncertainty": [
+    "External desktop software (e.g. Adobe Illustrator / Acrobat) was not run in this container; all metrics were verified directly on the exported binary/vector file."
+  ]
+}

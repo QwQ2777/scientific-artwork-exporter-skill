@@ -1,0 +1,14 @@
+{
+  "file_name": "fig1_kinetics_300dpi.tif",
+  "format": "TIFF",
+  "width_mm": 120.0,
+  "height_mm": 62.0,
+  "size_tolerance_mm": 0.5,
+  "dpi": 300,
+  "color_mode": "RGB",
+  "compression": "lzw",
+  "allow_transparency": false,
+  "background_color": "#FFFFFF",
+  "min_linewidth_pt": 0.5,
+  "max_file_size_mb": 10.0
+}

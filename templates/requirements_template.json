@@ -1,0 +1,17 @@
+{
+  "file_name": "figure_export.tif",
+  "format": "TIFF",
+  "width_mm": 85.0,
+  "height_mm": 65.0,
+  "size_tolerance_mm": 0.5,
+  "dpi": 300,
+  "color_mode": "RGB",
+  "compression": "lzw",
+  "allow_transparency": false,
+  "background_color": "#FFFFFF",
+  "embed_fonts": true,
+  "font_type": 42,
+  "preserve_vector": false,
+  "min_linewidth_pt": 0.5,
+  "max_file_size_mb": 20.0
+}

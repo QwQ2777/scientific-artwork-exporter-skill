@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "file_name": "figure_export.tif",
+  "file_path": "/app/output/figure_export.tif",
+  "format": "TIFF",
+  "file_sha256": "<SHA-256>",
+  "all_pass": true,
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9
+  },
+  "checks": {
+    "file_readable": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "method": "pil_tiff_decode"
+    },
+    "format": {
+      "required": "TIFF",
+      "measured": "TIFF",
+      "pass": true,
+      "method": "pil_format_header"
+    },
+    "physical_size_mm": {
+      "required": {"width_mm": 85.0, "height_mm": 65.0, "tolerance_mm": 0.5},
+      "measured": {"width_mm": 85.01, "height_mm": 65.02},
+      "pass": true,
+      "method": "pil_tiff_tags_readback"
+    },
+    "dpi": {
+      "required": 300,
+      "measured": {"x": 300.0, "y": 300.0},
+      "pass": true,
+      "method": "pil_tiff_resolution_tags"
+    },
+    "color_mode": {
+      "required": "RGB",
+      "measured": "RGB",
+      "pass": true,
+      "method": "pil_image_mode"
+    },
+    "compression": {
+      "required": "lzw",
+      "measured": "lzw",
+      "pass": true,
+      "method": "pil_tiff_compression_tag_259"
+    },
+    "transparency": {
+      "required": {"allow_transparency": false},
+      "measured": {"has_alpha_channel": false},
+      "pass": true,
+      "method": "pil_band_inspection"
+    },
+    "min_linewidth_pt": {
+      "required": 0.5,
+      "measured": 0.5,
+      "pass": true,
+      "method": "matplotlib_artist_audit"
+    },
+    "file_size_mb": {
+      "required": {"max_mb": 20.0},
+      "measured": 0.184,
+      "pass": true,
+      "method": "os_stat_filesize"
+    }
+  },
+  "honesty_disclosure": {
+    "tools_actually_executed": ["pillow_tiff_readback", "matplotlib_tightbbox_audit"],
+    "not_tested_external_software": ["Adobe Illustrator", "Adobe Acrobat", "Adobe Photoshop"]
+  }
+}
