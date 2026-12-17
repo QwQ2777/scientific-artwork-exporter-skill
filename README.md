@@ -4,30 +4,35 @@ A reusable Agentic Science Skill (S06) for **exporting publication-grade scienti
 
 ## Key Capabilities
 
-- **Exact Mandated CLI Contract**:
+- **Exact Mandated CLI Contract (at Skill Root & `scripts/` mirror)**:
   ```bash
-  python3 scripts/export_artwork.py <requirements.json> <plot_script.py> <output_dir>
+  python3 export_artwork.py <requirements.json> <plot_script.py> <output_dir>
   ```
-- **Exact Physical Dimensions + Zero Edge Clipping**: Locks `fig.set_size_inches(w_in, h_in)` without letting `bbox_inches="tight"` corrupt physical dimensions, while pre-measuring `fig.get_tightbbox(renderer)` and cleanly reflowing margins/axes inward if any title, tick, legend, or colorbar overflows canvas bounds.
+- **Resilient Requirements & Script Compatibility**:
+  - Parses snake_case, camelCase, nested (`fonts`, `color`, `dimensions_mm`, `limits`, etc.), string-boolean (`"false"`, `"forbidden"`, `"flatten"`), and unit-suffixed (`"89mm"`, `"0.5pt"`, `"5 MB"`) specifications.
+  - Handles pyplot scripts, OOP `matplotlib.figure.Figure()` (auto-attaching `FigureCanvasAgg`), `plt.style.use()`/`rcdefaults()` inside `make_figure()` (re-enforcing `pdf.fonttype=42`/`ps.fonttype=42` right before export), relative data-file loads, and `constrained_layout=True`.
+- **Exact Physical Dimensions + Zero Edge Clipping**: Locks exact physical dimensions (`mm`, `cm`, `in`, or proportional height from `width_mm` + `max_height_mm`) without letting `bbox_inches="tight"` corrupt canvas size, while safely detaching layout engines if needed and reflowing axes/legends/suptitles inward.
+- **Zero Missing Special Symbols & TrueType Embedding**: Audits every visible `Text` artist against real `FT2Font.get_charmap()` glyph tables and automatically assigns a covering `.ttf` font (avoiding `.ttc` for PDF/EPS Type 42) so Greek/math symbols (`α`, `β`, `μ`, `Δ`, `±`, `°C`, `CO₂`, `≤`, `→`) and CJK labels render intact.
 - **Format-Specific Publication Compliance**:
-  - **TIFF**: Native rasterization at target `dpi` (300/600+ DPI — never header-faked or upscaled), exact color mode (`RGB`, `CMYK`, `L`, `RGBA`), exact compression (`lzw`, `deflate`, `packbits`, `none`), alpha compositing onto opaque background when disallowed, and real Pillow TIFF tag readback (`ImageWidth`, `ImageLength`, `XResolution`, `YResolution`, `ResolutionUnit`, `Compression`, `mode`).
-  - **PDF**: Vector preservation, Type 42 TrueType embedded fonts (`pdf.fonttype = 42`), vector-preserving algebraic transparency flattening, optional Ghostscript `DeviceCMYK` conversion, and real binary + FlateDecode stream readback (`/MediaBox`, `/BaseFont`, `/Subtype`, `/FontFile*`, vector ops, stroke widths `w`, `/ca`/`/CA`/`/SMask`).
-  - **EPS**: PostScript Level 3 EPSF export with automatic algebraic alpha flattening, Type 42 font embedding (`ps.fonttype = 42`), and real PostScript DSC & operator readback (`%!PS-Adobe ... EPSF`, `%%HiResBoundingBox`, embedded fonts, vector operators, `setlinewidth`).
-- **Honest Real-File Preflight & Independent Truthfulness Auditor (`scripts/preflight_check.py`)**: Cross-checks `preflight.json` (`required` / `measured` / `pass` / `all_pass` + `honesty_disclosure`) directly against on-disk bytes and flags low-resolution embedded bitmaps honestly without claiming unverified external software compatibility.
+  - **TIFF**: Native rasterization at target `dpi`/`min_dpi`, accurate color mode (`RGB`, `CMYK`, `L`, `RGBA`), exact lossless compression (`lzw`, `deflate`, `packbits`, `none` with lossless deflate fallback when unspecified compression exceeds `max_file_size_mb`), alpha flattening, and real Pillow TIFF tag readback.
+  - **PDF**: Vector preservation, Type 42 TrueType embedded fonts, vector-preserving algebraic transparency flattening (supporting scalar & array-alpha Collections and RGBA images), vector grayscale conversion (`L`), optional Ghostscript `DeviceCMYK` conversion, and real binary + `FlateDecode` + `pypdf`/`pdffonts`/`pdftoppm` inspection.
+  - **EPS**: PostScript Level 3 EPSF export with automatic algebraic alpha flattening, Type 42 font embedding, vector grayscale conversion, optional Ghostscript `eps2write` CMYK conversion, and real PostScript DSC & operator inspection.
+- **Honest Real-File Preflight & Independent Truthfulness Auditor (`scripts/preflight_check.py`)**: Cross-checks `preflight.json` (`required` / `measured` / `pass` / `all_pass` + `honesty_disclosure`) directly against on-disk bytes, flags low-resolution embedded micrographs honestly (without falsely failing small 2D numeric heatmaps), and never claims untested external software compatibility.
 
 ## Directory Structure
 
 ```text
 .
-├── SKILL.md                               # Main Skill specification & 6-phase playbook
+├── SKILL.md                               # Main Skill specification & 5-phase playbook
 ├── SUBMISSION.md                          # Submission overview (好任务 / 好作品 / 好效果)
 ├── README.md                              # Project documentation
 ├── GITHUB_URL.txt                         # Public GitHub repository URL
+├── export_artwork.py                      # Primary standalone CLI exporter & real-file preflight engine
 ├── scripts/
+│   ├── export_artwork.py                  # Compatibility forwarder to Skill-root export_artwork.py
 │   ├── inspect_export_case.py             # Phase 0 input snapshotter & capability inspector
-│   ├── export_artwork.py                  # Core CLI exporter & real-file preflight engine
 │   ├── preflight_check.py                 # Independent 10-invariant (E1-E10) truthfulness auditor
-│   └── run_self_test.py                   # Offline synthetic 6-suite self-test runner
+│   └── run_self_test.py                   # Offline synthetic 10-case self-test runner
 ├── templates/
 │   ├── requirements_template.json         # Reference technical requirements JSON
 │   ├── preflight_template.json            # Reference preflight.json report schema

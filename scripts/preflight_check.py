@@ -15,10 +15,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Reuse canonical normalization and real on-disk parsers from export_artwork.py
-SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
+# Import canonical parsers from Skill-root export_artwork.py
+SKILL_ROOT = Path(__file__).resolve().parent.parent
+if str(SKILL_ROOT) not in sys.path:
+    sys.path.insert(0, str(SKILL_ROOT))
 
 from export_artwork import (  # noqa: E402
     inspect_eps_on_disk,
@@ -79,16 +79,22 @@ def main() -> int:
     e2_ok = disk.get("format") == fmt
     add_check("E2", "format_matches_requirement", e2_ok, {"required": fmt, "measured": disk.get("format")})
 
-    # E3: Physical size accuracy
+    # E3: Physical size accuracy (exact & max bounds)
     e3_issues: list[str] = []
     tol = req["size_tolerance_mm"]
     mw, mh = disk.get("width_mm"), disk.get("height_mm")
     if req["width_mm"] is not None:
         if mw is None or abs(mw - req["width_mm"]) > tol:
             e3_issues.append(f"width_mm required={req['width_mm']} (±{tol}), measured={mw}")
+    elif req.get("max_width_mm") is not None:
+        if mw is None or mw > (req["max_width_mm"] + tol):
+            e3_issues.append(f"width_mm max={req['max_width_mm']}, measured={mw}")
     if req["height_mm"] is not None:
         if mh is None or abs(mh - req["height_mm"]) > tol:
             e3_issues.append(f"height_mm required={req['height_mm']} (±{tol}), measured={mh}")
+    elif req.get("max_height_mm") is not None:
+        if mh is None or mh > (req["max_height_mm"] + tol):
+            e3_issues.append(f"height_mm max={req['max_height_mm']}, measured={mh}")
     add_check("E3", "physical_size_accuracy", len(e3_issues) == 0, {"measured_mm": [mw, mh], "issues": e3_issues})
 
     # E4: TIFF DPI & compression
@@ -96,9 +102,15 @@ def main() -> int:
     if fmt == "TIFF":
         if req["dpi_required"]:
             dx, dy = disk.get("dpi_x"), disk.get("dpi_y")
-            if dx is None or dy is None or abs(dx - req["dpi"]) > 1.0 or abs(dy - req["dpi"]) > 1.0:
-                e4_issues.append(f"TIFF DPI required={req['dpi']}, measured=({dx}, {dy})")
-        if req["compression"] and disk.get("compression") != req["compression"]:
+            if dx is None or dy is None:
+                e4_issues.append(f"TIFF DPI missing; required={req['dpi']}")
+            elif req.get("dpi_is_minimum"):
+                if dx < (req["dpi"] - 1.0) or dy < (req["dpi"] - 1.0):
+                    e4_issues.append(f"TIFF min_dpi required={req['dpi']}, measured=({dx}, {dy})")
+            else:
+                if abs(dx - req["dpi"]) > 1.0 or abs(dy - req["dpi"]) > 1.0:
+                    e4_issues.append(f"TIFF DPI required={req['dpi']}, measured=({dx}, {dy})")
+        if req["compression"] and req.get("compression_explicit") and disk.get("compression") != req["compression"]:
             e4_issues.append(f"TIFF compression required={req['compression']}, measured={disk.get('compression')}")
     add_check("E4", "resolution_and_compression", len(e4_issues) == 0, {"issues": e4_issues})
 
@@ -116,6 +128,10 @@ def main() -> int:
             cs = disk.get("detected_color_spaces") or []
             if "CMYK" not in cs or "RGB" in cs:
                 e5_issues.append(f"{fmt} requested CMYK, detected color spaces={cs}")
+        elif req["color_mode"] == "L":
+            cs = disk.get("detected_color_spaces") or []
+            if "GRAY" not in cs or "RGB" in cs or "CMYK" in cs:
+                e5_issues.append(f"{fmt} requested Grayscale (L), detected color spaces={cs}")
     add_check("E5", "color_mode_and_transparency", len(e5_issues) == 0, {"issues": e5_issues})
 
     # E6: Vector & font embedding (PDF/EPS)
@@ -203,7 +219,7 @@ def main() -> int:
     overall = "PASS" if passed == total else "FAIL"
 
     report = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "overall_status": overall,
         "passed_checks": passed,
         "total_checks": total,

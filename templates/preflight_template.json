@@ -1,37 +1,52 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "file_name": "figure_export.tif",
   "file_path": "/app/output/figure_export.tif",
   "format": "TIFF",
+  "file_size_bytes": 192938,
+  "file_size_mb": 0.184,
   "file_sha256": "<SHA-256>",
   "all_pass": true,
   "summary": {
-    "passed": 9,
+    "passed": 10,
     "failed": 0,
-    "total": 9
+    "total": 10
   },
   "checks": {
     "file_readable": {
       "required": true,
       "measured": true,
       "pass": true,
-      "method": "pil_tiff_decode"
+      "method": "pillow_tiff_readback"
     },
     "format": {
       "required": "TIFF",
       "measured": "TIFF",
       "pass": true,
-      "method": "pil_format_header"
+      "method": "pillow_tiff_readback"
     },
     "physical_size_mm": {
       "required": {"width_mm": 85.0, "height_mm": 65.0, "tolerance_mm": 0.5},
       "measured": {"width_mm": 85.01, "height_mm": 65.02},
       "pass": true,
-      "method": "pil_tiff_tags_readback"
+      "method": "pillow_tiff_readback"
+    },
+    "no_edge_clipping": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "method": "matplotlib_tightbbox_audit"
+    },
+    "glyph_coverage": {
+      "required": true,
+      "measured": true,
+      "pass": true,
+      "method": "ft2font_cmap_audit"
     },
     "dpi": {
       "required": 300,
-      "measured": {"x": 300.0, "y": 300.0},
+      "measured": 300.0,
+      "measured_xy": {"x": 300.0, "y": 300.0},
       "pass": true,
       "method": "pil_tiff_resolution_tags"
     },
@@ -48,8 +63,8 @@
       "method": "pil_tiff_compression_tag_259"
     },
     "transparency": {
-      "required": {"allow_transparency": false},
-      "measured": {"has_alpha_channel": false},
+      "required": false,
+      "measured": false,
       "pass": true,
       "method": "pil_band_inspection"
     },
@@ -60,14 +75,14 @@
       "method": "matplotlib_artist_audit"
     },
     "file_size_mb": {
-      "required": {"max_mb": 20.0},
+      "required": 20.0,
       "measured": 0.184,
       "pass": true,
       "method": "os_stat_filesize"
     }
   },
   "honesty_disclosure": {
-    "tools_actually_executed": ["pillow_tiff_readback", "matplotlib_tightbbox_audit"],
-    "not_tested_external_software": ["Adobe Illustrator", "Adobe Acrobat", "Adobe Photoshop"]
+    "tools_actually_executed": ["pillow_tiff_readback", "matplotlib_tightbbox_audit", "ft2font_cmap_audit", "os_stat_filesize"],
+    "not_tested_external_software": ["Adobe Illustrator", "Adobe Acrobat", "Adobe Photoshop", "CorelDRAW"]
   }
 }

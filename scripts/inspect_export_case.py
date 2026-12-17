@@ -2,8 +2,8 @@
 """Phase 0 forensic inspector for scientific artwork export & preflight tasks (S06).
 
 Snapshots /input/ read-only into <work-dir>/raw_snapshot/, parses case.json,
-output_contract, and any requirements JSON, locates Python scripts exposing
-make_figure(), and probes container export/verification capabilities.
+output_contract, and any requirements JSON (including nested/camelCase schemas),
+locates Python scripts exposing make_figure(), and probes container export tools.
 """
 
 from __future__ import annotations
@@ -20,12 +20,29 @@ from pathlib import Path
 from typing import Any
 
 
+REQ_HINT_KEYS = {
+    "file_name", "filename", "fileName", "output_file", "outputFile",
+    "format", "file_format", "fileFormat", "dpi", "min_dpi", "minDpi",
+    "width_mm", "widthMm", "height_mm", "heightMm", "size_mm", "dimensions_mm",
+    "width_in", "color_mode", "colorMode", "color_space", "colorSpace",
+    "compression", "min_linewidth_pt", "minLinewidthPt", "embed_fonts", "embedFonts",
+}
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _dict_has_req_keys(obj: Any, depth: int = 0) -> bool:
+    if depth > 3 or not isinstance(obj, dict):
+        return False
+    if any(k in REQ_HINT_KEYS for k in obj.keys()):
+        return True
+    return any(_dict_has_req_keys(v, depth + 1) for v in obj.values() if isinstance(v, dict))
 
 
 def probe_capabilities() -> dict[str, Any]:
@@ -85,7 +102,7 @@ def snapshot_and_inventory(input_dir: Path, snapshot_dir: Path) -> tuple[list[di
                     data = json.loads(src.read_text(encoding="utf-8"))
                     if isinstance(data, dict):
                         rec["top_level_keys"] = sorted(data.keys())
-                        if any(k in data for k in ("file_name", "filename", "format", "dpi", "width_mm", "width_in")):
+                        if _dict_has_req_keys(data):
                             req_candidates.append(rel.as_posix())
                 except Exception as exc:
                     rec["json_error"] = str(exc)
@@ -120,12 +137,15 @@ def main() -> int:
                 "case_id": cd.get("case_id") or cd.get("id") if isinstance(cd, dict) else None,
                 "top_level_keys": sorted(cd.keys()) if isinstance(cd, dict) else [],
                 "output_contract": cd.get("output_contract") if isinstance(cd, dict) else None,
+                "contains_inline_requirements": _dict_has_req_keys(cd) if isinstance(cd, dict) else False,
             }
+            if isinstance(cd, dict) and not req_cands and _dict_has_req_keys(cd):
+                req_cands.append(case_path.name)
         except Exception as exc:
             case_summary["error"] = str(exc)
 
     report = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "input_dir": str(input_dir.resolve()),
         "snapshot_dir": str((work_dir / "raw_snapshot").resolve()),
         "case_summary": case_summary,
